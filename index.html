@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Piano Scribe</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2f4a63">
+<style>
+:root{--cover:#2f4a63;--cover-deep:#233a50;--desk:#e6e9ed;--paper:#fff;--ink:#15191e;--pencil:#5b6673;--rule:#ccd2da;--surface:#fff;--mark:#ffd84d55;--error:#a3242b;
+  --serif:Academico,"Century Schoolbook",Georgia,serif}
+@media(prefers-color-scheme:dark){:root{--cover:#22364a;--cover-deep:#1a2a3a;--desk:#12161b;--surface:#1d232a;--ink:#e9ecf0;--pencil:#9ba6b3;--rule:#343d47;--error:#ff9b9f}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+button,.button,select,input{font:inherit;color:inherit}
+button,.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);cursor:pointer}
+button:hover,.button:hover,summary:hover{border-color:var(--pencil)}
+:focus-visible{outline:3px solid #e0a800;outline-offset:2px}
+.primary{background:var(--cover);border-color:var(--cover);color:#fff;font-weight:600}
+.plain{background:none;border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+
+.cover{background:var(--cover);color:#fff;padding:18px 20px}
+.cover h1{margin:0;font:700 1.25rem/1.2 var(--serif)}
+body[data-view=home] .cover{padding:clamp(40px,11vh,110px) 20px clamp(36px,9vh,80px);text-align:center}
+body[data-view=home] .cover h1{font-size:clamp(2.4rem,8vw,4rem)}
+.intro{max-width:640px;margin:0 auto}
+.intro>p{margin:10px 0 0;color:#d7e0ea;font-size:1.05rem}
+body:not([data-view=home]) .intro{display:none}
+body:not([data-view=home]) .cover{display:flex;justify-content:space-between;align-items:center}
+body[data-view=home] .new{display:none}
+.cover .new{background:none;color:#fff;border-color:#ffffff66}
+
+#linkForm{display:flex;gap:8px;margin-top:28px;padding:6px;background:#fff;border-radius:10px;color:#15191e}
+#url{flex:1;min-width:0;border:0;padding:10px 12px;background:none;color:#15191e;font-size:1.05rem}
+.choose{margin-top:28px;background:#fff;color:#15191e;border:0;padding:15px 28px;font-weight:600;font-size:1.05rem}
+.also{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:center;margin-top:16px;color:#d7e0ea}
+.also .plain,.also label{padding:0;line-height:1.5;color:#fff;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.also input,.choose input{position:absolute;opacity:0;width:1px;height:1px}
+label:focus-within{outline:3px solid #e0a800;outline-offset:2px}
+body.dragging .cover{background:var(--cover-deep);outline:3px dashed #fff;outline-offset:-10px}
+
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+#message{max-width:640px;margin:0 auto 16px;padding:12px 16px;background:var(--surface);border-left:4px solid var(--cover);border-radius:4px}
+#message.error{border-color:var(--error);color:var(--error)}
+#working{max-width:640px;margin:8vh auto;text-align:center}
+#working h2{font:700 1.5rem var(--serif);margin:0 0 4px;overflow-wrap:anywhere}
+#working p{color:var(--pencil);margin:0 0 18px}
+progress{display:block;width:100%;height:8px;margin-bottom:22px;accent-color:var(--cover)}
+
+.toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;background:var(--desk)}
+.switch{display:inline-flex;border:1px solid var(--cover);border-radius:6px;overflow:hidden;background:var(--surface)}
+.switch button{border:0;border-radius:0;background:none}
+.switch button[aria-pressed=true]{background:var(--cover);color:#fff;font-weight:600}
+.spacer{flex:1}
+details{position:relative}
+summary{list-style:none;cursor:pointer;padding:9px 16px;border:1px solid var(--rule);border-radius:6px;background:var(--surface)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";display:inline-block;margin-left:8px;border:4px solid transparent;border-top-color:currentColor;vertical-align:-2px}
+.menu{position:absolute;right:0;top:calc(100% + 6px);display:grid;gap:10px;min-width:230px;padding:14px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 30px #0003}
+.menu label{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.menu select{padding:5px 8px;border:1px solid var(--rule);border-radius:5px;background:var(--surface)}
+.menu button{justify-content:flex-start}
+
+.paper{background:var(--paper);color:#15191e;padding:clamp(14px,4vw,48px);border-radius:3px;box-shadow:0 1px 2px #0002,0 14px 40px #0000001f}
+.paper h2{margin:0;text-align:center;font:700 clamp(1.3rem,3.6vw,2rem)/1.25 var(--serif);overflow-wrap:anywhere}
+.marks{display:flex;justify-content:space-between;gap:12px;margin:14px 0 2px;font:0.95rem var(--serif)}
+.marks span:last-child{text-align:right}
+.system{width:100%!important;position:relative;break-inside:avoid;overflow:hidden;margin:4px 0}
+.system svg{display:block}
+.hl{position:absolute;top:0;bottom:0;background:var(--mark);display:none;pointer-events:none}
+
+#libraryWrap{max-width:640px;margin:8px auto 0}
+#libraryWrap h2{font:700 1.15rem var(--serif);margin:0 0 6px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;border-bottom:1px solid var(--rule)}
+li button{border:0;background:none;border-radius:0}
+li .song{flex:1;min-width:0;justify-content:flex-start;padding-left:0;display:block;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .remove{color:var(--pencil)}
+footer{max-width:640px;margin:28px auto 0;color:var(--pencil);font-size:.85rem;text-align:center}
+
+@media(max-width:560px){#linkForm{flex-direction:column}.toolbar{position:static}.spacer{display:none}.menu{right:auto;left:0}}
+@media print{body{background:#fff;min-height:0}.cover,.toolbar,#message,#libraryWrap,footer,.hl{display:none!important}main{max-width:none;padding:0}.paper{box-shadow:none;padding:0}}
+</style>
+</head>
+<body data-view="home">
+<header class="cover">
+  <div>
+    <h1>Piano Scribe</h1>
+  </div>
+  <div class="intro">
+    <p id="tagline">Turn a song into piano sheet music.</p>
+    <form id="linkForm" novalidate hidden>
+      <input id="url" type="text" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube link" autocomplete="off">
+      <button class="primary">Make sheet music</button>
+    </form>
+    <label class="button choose" id="chooseBig">Choose an audio file<input type="file" accept="audio/*,video/*"></label>
+    <div class="also">
+      <label id="chooseSmall" hidden>Use an audio file instead<input type="file" accept="audio/*,video/*"></label>
+      <button type="button" class="plain" id="demo">Try an example</button>
+    </div>
+    <p id="webNote">You can also drop a file here. YouTube links work in the desktop app.</p>
+  </div>
+  <button type="button" class="new" id="newSong">New song</button>
+</header>
+<main>
+  <p id="message" role="status" hidden></p>
+  <section id="working" hidden>
+    <h2 id="workTitle"></h2>
+    <p id="stage" role="status"></p>
+    <progress id="bar" max="1"></progress>
+    <button type="button" id="cancel">Cancel</button>
+  </section>
+  <section id="result" hidden>
+    <div class="toolbar">
+      <div class="switch" role="group" aria-label="Score type"><button id="m_piano" aria-pressed="true">Piano</button><button id="m_chords" aria-pressed="false">Chords</button></div>
+      <button id="play">Hear it</button>
+      <span class="spacer"></span>
+      <details id="adjust"><summary>Adjust</summary><div class="menu">
+        <label id="levelWrap">Level <select id="level_"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="full">Full</option></select></label>
+        <label id="pulseWrap" hidden>Rhythm <select id="pulse"><option value="hold">Held</option><option value="beat">Every beat</option></select></label>
+        <label>Transpose <select id="transpose"></select></label>
+        <label>Time <select id="meter"><option value="4">4/4</option><option value="3">3/4</option></select></label>
+        <label>Tempo <select id="tempoScale"><option value="0.5">Half</option><option value="1" selected>As heard</option><option value="2">Double</option></select></label>
+        <label>Playback <select id="speed"><option value="0.5">Slow</option><option value="0.75">Slower</option><option value="1" selected>Full speed</option></select></label>
+      </div></details>
+      <details id="save"><summary>Save</summary><div class="menu">
+        <button id="print">Print or save as PDF</button>
+        <button id="midi">MIDI file</button>
+        <button id="xml">MusicXML file</button>
+      </div></details>
+    </div>
+    <article class="paper">
+      <h2 id="songTitle"></h2>
+      <div class="marks"><span id="tempoMark"></span><span id="songMeta"></span></div>
+      <div id="score"></div>
+    </article>
+  </section>
+  <section id="libraryWrap" hidden><h2>Your songs</h2><ul id="library"></ul></section>
+  <footer>Songs are transcribed on your device. Automatic sheet music has mistakes, so check it by ear.</footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
